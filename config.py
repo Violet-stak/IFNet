@@ -69,7 +69,7 @@ _C.TAG = 'BCIC_IFNetV2'    #file name to log the experiment process and results
 # -----------------------------------------------------------------------------
 _C.TRAIN = CN()
 _C.TRAIN.EPOCHS = 1000
-_C.TRAIN.BASE_LR = 2 ** -12
+_C.TRAIN.BASE_LR = 2 ** -11
 _C.TRAIN.WEIGHT_DECAY = 0.01
 _C.TRAIN.LR_SCHEDULER = None
 
