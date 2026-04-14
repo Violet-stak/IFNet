@@ -129,7 +129,14 @@ def main(config: CfgNode):
         print(f'------start {subject} training------')
 
         if config.EVAL:
-            models = torch.load(f'{config.OUTPUT}/models/{subject}_{config.TAG}.pth', map_location=f'cuda:{torch.cuda.current_device()}')
+            state_dicts = torch.load(f'{config.OUTPUT}/models/{subject}_{config.TAG}.pth', map_location=f'cuda:{torch.cuda.current_device()}', weights_only=True)
+            models = []
+            for sd in state_dicts:
+                m = IFNet(config.MODEL.IN_CHANS, config.MODEL.EMBED_DIMS, kernel_size=config.MODEL.KERNEL_SIZE, radix=config.MODEL.RADIX,
+                          patch_size=config.MODEL.PATCH_SIZE, time_points=config.MODEL.TIME_POINTS, num_classes=config.MODEL.NUM_CLASSES)
+                m.load_state_dict(sd)
+                m.cuda()
+                models.append(m)
 
         subject_train_files = train_datasets[i]
         subject_trainval_gen = k_fold_generator(config, subject_train_files)
@@ -148,13 +155,13 @@ def main(config: CfgNode):
                     model, proxy_acc = train_model(config, pseudo_train_x, pseudo_train_y, proxy_x, proxy_y, subject)
                     proxy_acc_subject.append(proxy_acc)
                     if config.SAVE:
-                        model_set.append(model.cpu())
+                        model_set.append(model.state_dict())
                 val_loader = DataLoader(EEG_Dataset(*window_split(torch.from_numpy(val_x).cuda(), torch.from_numpy(val_y).long().cuda(), config)),
                                         batch_size=config.DATA.BATCH_SIZE * 4, shuffle=False, num_workers=0, )
                 val_acc_subject.append(evaluate(model, val_loader))
         if config.SAVE and not config.EVAL:
             os.makedirs(f'{config.OUTPUT}/models/', exist_ok=True)
-            torch.save(model_set, f'{config.OUTPUT}/models/{subject}_{config.TAG}.pth')
+            torch.save([{k: v.cpu() for k, v in sd.items()} for sd in model_set], f'{config.OUTPUT}/models/{subject}_{config.TAG}.pth')
         acc_subjects.append([subject, np.mean(val_acc_subject), np.mean(proxy_acc_subject)] +
                             [*val_acc_subject, *proxy_acc_subject])
         print(f'{subject}: val set acc: {acc_subjects[-1][1]:.4f}\n')
