@@ -62,7 +62,8 @@ def preprocess(data_file, config, stage='test'):
     # label numbers must start at 0
     EEG = data['EEG_data'].astype(np.float64)
     EEG = EEG.transpose((2, 0, 1))
-    labels = data['labels'].reshape(-1).astype(np.int32) # N
+    label_key = 'labels' if 'labels' in data else 'label'
+    labels = data[label_key].reshape(-1).astype(np.int32) # N
     labels = labels - np.min(labels)
 
     #filter bank signals
